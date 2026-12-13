@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador: Incompatibilidades Químicas y HDS (16 Secciones)</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --secondary: #0f172a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --safe: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--secondary); line-height: 1.5; }
+    header { background: var(--primary); color: white; padding: 1.5rem; text-align: center; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header p { margin: 0.4rem 0 0; opacity: 0.9; font-size: 0.95rem; }
+    .tabs { display: flex; justify-content: center; background: #e2e8f0; padding: 0.5rem; gap: 0.5rem; flex-wrap: wrap; }
+    .tab-btn { padding: 0.7rem 1.4rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; background: transparent; color: var(--secondary); transition: 0.2s; }
+    .tab-btn.active { background: var(--primary); color: white; }
+    .container { max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; }
+    .panel { display: none; background: var(--card); padding: 1.5rem; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.2rem; }
+    @media (max-width: 650px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-weight: 600; margin-bottom: 0.4rem; font-size: 0.9rem; }
+    select { width: 100%; padding: 0.7rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+    .result-box { padding: 1.2rem; border-radius: 8px; border-left: 6px solid #94a3b8; background: #f1f5f9; margin-top: 1rem; }
+    .result-box.danger { background: #fef2f2; border-left-color: var(--danger); }
+    .result-box.warning { background: #fffbeb; border-left-color: var(--warning); }
+    .result-box.safe { background: #f0fdf4; border-left-color: var(--safe); }
+    .badge { display: inline-block; padding: 0.25rem 0.7rem; border-radius: 999px; font-weight: 700; font-size: 0.8rem; color: white; margin-bottom: 0.5rem; }
+    .badge.danger { background: var(--danger); }
+    .badge.warning { background: var(--warning); }
+    .badge.safe { background: var(--safe); }
+    .hds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.7rem; }
+    .hds-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.8rem; cursor: pointer; transition: 0.2s; background: #fff; }
+    .hds-card:hover, .hds-card.selected { border-color: var(--primary); background: #eff6ff; }
+    .hds-card.critical { border-top: 4px solid var(--danger); }
+    .hds-num { font-weight: 800; color: var(--primary); font-size: 0.85rem; }
+    .hds-title { font-weight: 600; font-size: 0.92rem; margin-top: 0.2rem; }
+    .hds-detail { margin-top: 1.2rem; padding: 1.2rem; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; }
+    footer { text-align: center; font-size: 0.8rem; color: #64748b; padding: 1.5rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Simulador de Seguridad Química: Incompatibilidades y HDS</h1>
+  <p>Herramienta interactiva de apoyo normativo (NOM-005-STPS-1998 y NOM-018-STPS-2015)</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="openTab('incomp', this)">1. Matriz de Incompatibilidades Químicas</button>
+  <button class="tab-btn" onclick="openTab('hds', this)">2. Explorador HDS (16 Secciones)</button>
+</div>
+
+<div class="container">
+  <!-- PANEL 1: INCOMPATIBILIDADES -->
+  <div id="incomp" class="panel active">
+    <h2>Evaluador de Almacenamiento Conjunto</h2>
+    <p>Selecciona dos familias químicas para verificar si pueden almacenarse en el mismo gabinete o estante:</p>
+    <div class="grid-2">
+      <div>
+        <label for="chemA">Sustancia / Grupo A:</label>
+        <select id="chemA" onchange="evaluateCompatibility()">
+          <option value="acido_ox">Ácidos Oxidantes (ej. Ácido Nítrico, Perclórico)</option>
+          <option value="acido_no">Ácidos Inorgánicos No Oxidantes (ej. HCl, H₂SO₄ diluido)</option>
+          <option value="base">Bases / Álcalis Fuertes (ej. NaOH, KOH, Amoníaco)</option>
+          <option value="inflamable">Solventes Orgánicos Inflamables (ej. Etanol, Acetona, Hexano)</option>
+          <option value="cianuro">Cianuros y Sulfuros (ej. NaCN, Na₂S)</option>
+          <option value="agua_react">Reactivos con el Agua (ej. Sodio metálico, Hidruros)</option>
+        </select>
+      </div>
+      <div>
+        <label for="chemB">Sustancia / Grupo B:</label>
+        <select id="chemB" onchange="evaluateCompatibility()">
+          <option value="inflamable">Solventes Orgánicos Inflamables (ej. Etanol, Acetona, Hexano)</option>
+          <option value="acido_ox">Ácidos Oxidantes (ej. Ácido Nítrico, Perclórico)</option>
+          <option value="acido_no">Ácidos Inorgánicos No Oxidantes (ej. HCl, H₂SO₄ diluido)</option>
+          <option value="base">Bases / Álcalis Fuertes (ej. NaOH, KOH, Amoníaco)</option>
+          <option value="cianuro">Cianuros y Sulfuros (ej. NaCN, Na₂S)</option>
+          <option value="agua_react">Reactivos con el Agua (ej. Sodio metálico, Hidruros)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="compatResult" class="result-box"></div>
+  </div>
+
+  <!-- PANEL 2: HDS 16 SECCIONES -->
+  <div id="hds" class="panel">
+    <h2>Estructura Oficial de la Hoja de Datos de Seguridad (NOM-018-STPS-2015)</h2>
+    <p>Haz clic en cualquier sección para consultar su contenido técnico. Las marcadas con <strong>borde rojo</strong> son prioritarias para atención a emergencias:</p>
+    <div class="hds-grid" id="hdsGrid"></div>
+    <div class="hds-detail" id="hdsDetail">
+      <strong>Selecciona una sección arriba</strong> para visualizar su utilidad práctica en el laboratorio.
+    </div>
+  </div>
+</div>
+
+<footer>
+  Recurso educativo diseñado para el Taller: Gestión Preventiva y Respuesta Segura en Laboratorios.
+</footer>
+
+<script>
+  function openTab(tabId, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  const rules = {
+    "acido_ox|inflamable": {
+      level: "danger", label: "INCOMPATIBLE — PELIGRO DE INCENDIO / EXPLOSIÓN",
+      desc: "Los ácidos oxidantes (como el HNO₃) reaccionan violentamente con solventes orgánicos generando calor intenso, ignición espontánea o explosión.",
+      action: "Almacenar en gabinetes independientes con charola de contención secundaria resistente a corrosivos. Nunca compartir estante."
+    },
+    "acido_ox|base": {
+      level: "danger", label: "INCOMPATIBLE — REACCIÓN EXOTÉRMICA VIOLENTA",
+      desc: "La neutralización accidental entre ácidos fuertes y álcalis libera gran cantidad de calor, proyecciones corrosivas y vapores tóxicos.",
+      action: "Separar físicamente ácidos de bases en gabinetes distintos o compartimentos aislados con contención independiente."
+    },
+    "acido_no|base": {
+      level: "danger", label: "INCOMPATIBLE — NEUTRALIZACIÓN VIOLENTA",
+      desc: "Genera liberación súbita de calor y salpicaduras corrosivas al mezclarse por rotura de envases.",
+      action: "Almacenar ácidos y bases en áreas o gabinetes separados con charolas antiderrame."
+    },
+    "acido_ox|cianuro": {
+      level: "danger", label: "INCOMPATIBLE — GENERACIÓN DE GAS LETAL",
+      desc: "El contacto de cualquier ácido con cianuros o sulfuros libera gas cianhídrico (HCN) o sulfhídrico (H₂S), altamente letales por inhalación.",
+      action: "Aislamiento estricto bajo llave en gabinete exclusivo para tóxicos/cianuros, lejos de cualquier sustancia ácida."
+    },
+    "acido_no|cianuro": {
+      level: "danger", label: "INCOMPATIBLE — GENERACIÓN DE GAS LETAL",
+      desc: "Libera inmediatamente ácido cianhídrico (HCN) o sulfuro de hidrógeno (H₂S) gaseoso.",
+      action: "Prohibido almacenar en el mismo cuarto o gabinete que ácidos. Requiere segregación total."
+    },
+    "acido_ox|acido_no": {
+      level: "warning", label: "PRECAUCIÓN — SEGREGACIÓN INTERNA REQUERIDA",
+      desc: "Aunque ambos son ácidos, el ácido nítrico o perclórico puede oxidar ácidos orgánicos (como el ácido acético) y generar sobrepresión.",
+      action: "Guardar los ácidos oxidantes en contenedor secundario separado dentro del gabinete de corrosivos."
+    },
+    "agua_react|acido_ox": {
+      level: "danger", label: "INCOMPATIBLE — REACCIÓN EXPLOSIVA E INCENDIO",
+      desc: "Los reactivos con el agua (sodio, potasio, hidruros) reaccionan violentamente con la humedad de los ácidos acuosos liberando hidrógeno inflamable.",
+      action: "Almacenar en ambiente seco, libre de humedad y alejado de soluciones acuosas y fuentes de agua."
+    },
+    "agua_react|acido_no": {
+      level: "danger", label: "INCOMPATIBLE — LIBERACIÓN DE HIDRÓGENO",
+      desc: "El contacto con soluciones ácidas acuosas provoca ignición inmediata.",
+      action: "Segregar en área seca exclusiva para reactivos con el agua."
+    },
+    "agua_react|base": {
+      level: "danger", label: "INCOMPATIBLE — CONTACTO CON SOLUCIONES ACUOSAS",
+      desc: "Las bases suelen prepararse en solución acuosa; el contacto desencadena reacción exotérmica e inflamable.",
+      action: "Mantener totalmente aislado de reactivos líquidos o acuosos."
+    },
+    "agua_react|inflamable": {
+      level: "danger", label: "INCOMPATIBLE — RIESGO DE IGNICIÓN",
+      desc: "Cualquier traza de humedad puede iniciar fuego que se propagará rápidamente a los solventes inflamables.",
+      action: "Almacenar en gabinetes independientes."
+    },
+    "inflamable|base": {
+      level: "warning", label: "PRECAUCIÓN — SEPARAR POR CLASE DE RIESGO",
+      desc: "Los inflamables requieren gabinete ventilado a prueba de explosión; las bases corrosivas deben ir en gabinete de corrosivos.",
+      action: "Ubicar en gabinetes dedicados conforme a su pictograma SGA principal."
+    }
+  };
+
+  function evaluateCompatibility() {
+    const a = document.getElementById("chemA").value;
+    const b = document.getElementById("chemB").value;
+    const box = document.getElementById("compatResult");
+
+    if (a === b) {
+      box.className = "result-box safe";
+      box.innerHTML = `<span class="badge safe">MISMA FAMILIA QUÍMICA — COMPATIBLE</span>
+        <p><strong>Dictamen:</strong> Ambas sustancias pertenecen al mismo grupo de compatibilidad. Pueden almacenarse juntas respetando la capacidad de la charola de contención, etiquetado SGA vigente y evitando sobrecargar los estantes superiores.</p>`;
+      return;
+    }
+
+    const key1 = `${a}|${b}`;
+    const key2 = `${b}|${a}`;
+    const res = rules[key1] || rules[key2] || {
+      level: "warning",
+      label: "PRECAUCIÓN — VERIFICAR HDS SECCIÓN 7 Y 10",
+      desc: "No comparten la misma familia primaria. Puede existir incompatibilidad específica dependiendo de la concentración y temperatura.",
+      action: "Consultar la Sección 10 (Estabilidad y reactividad) de ambas HDS antes de ubicarlas en el mismo compartimento."
+    };
+
+    box.className = `result-box ${res.level}`;
+    box.innerHTML = `<span class="badge ${res.level}">${res.label}</span>
+      <p><strong>Riesgo técnico:</strong> ${res.desc}</p>
+      <p><strong>Medida preventiva (NOM-005-STPS-1998):</strong> ${res.action}</p>`;
+  }
+
+  const hdsSections = [
+    { num: 1, title: "Identificación de la sustancia", critical: false, desc: "Nombre químico, sinónimos, número CAS, uso recomendado y datos de contacto del proveedor para emergencias." },
+    { num: 2, title: "Identificación de los peligros", critical: false, desc: "Clasificación SGA, pictogramas, palabra de advertencia (Peligro/Atención), indicaciones de peligro (Códigos H) y consejos de prudencia (Códigos P)." },
+    { num: 3, title: "Composición / información de componentes", critical: false, desc: "Identidad química de ingredientes puros o porcentajes de concentración en mezclas." },
+    { num: 4, title: "Primeros auxilios", critical: true, desc: "CLAVE EN EMERGENCIAS: Instrucciones inmediatas por inhalación, contacto con piel/ojos (ej. irrigación 15 min) e ingestión. Indica cuándo NO inducir vómito ni aplicar neutralizantes." },
+    { num: 5, title: "Medidas contra incendios", critical: true, desc: "CLAVE EN EMERGENCIAS: Medios de extinción adecuados (CO₂, PQS, espuma) y prohibidos (ej. no usar agua), además de productos tóxicos de combustión." },
+    { num: 6, title: "Medidas en caso de derrame accidental", critical: true, desc: "CLAVE EN EMERGENCIAS: Precauciones personales, aislamiento del área, materiales absorbentes compatibles (arena seca, vermiculita) y métodos de contención." },
+    { num: 7, title: "Manejo y almacenamiento", critical: true, desc: "CLAVE EN ALMACÉN: Condiciones seguras de ventilación, temperatura, envases compatibles y lista explícita de sustancias incompatibles." },
+    { num: 8, title: "Controles de exposición / EPP", critical: true, desc: "CLAVE EN LABORATORIO: Valores límite de exposición (VLE), uso de campana de extracción y material específico del EPP (ej. guantes de nitrilo vs. neopreno, gafas herméticas)." },
+    { num: 9, title: "Propiedades físicas y químicas", critical: false, desc: "Estado físico, color, olor, pH, punto de inflamación, punto de ebullición, solubilidad y densidad relativa (útil para saber si los vapores suben o bajan)." },
+    { num: 10, title: "Estabilidad y reactividad", critical: true, desc: "CLAVE EN ALMACÉN: Condiciones que deben evitarse (calor, luz, humedad), materiales incompatibles y productos de descomposición peligrosos." },
+    { num: 11, title: "Información toxicológica", critical: false, desc: "Vías de ingreso al organismo, efectos agudos/crónicos, dosis letal (DL₅₀ / CL₅₀) y carcinogenicidad." },
+    { num: 12, title: "Información ecotoxicológica", critical: false, desc: "Toxicidad acuática, persistencia, degradabilidad y potencial de bioacumulación en el ambiente." },
+    { num: 13, title: "Información relativa a la eliminación", critical: true, desc: "CLAVE AMBIENTAL (NOM-052-SEMARNAT): Métodos seguros para envasado, neutralización controlada y disposición final como Residuo Peligroso (RP)." },
+    { num: 14, title: "Información relativa al transporte", critical: false, desc: "Número ONU (UN), designación oficial de transporte, clase de peligro y grupo de embalaje." },
+    { num: 15, title: "Información reglamentaria", critical: false, desc: "Disposiciones específicas de seguridad, salud y medio ambiente aplicables a la sustancia en México." },
+    { num: 16, title: "Otras informaciones", critical: false, desc: "Fecha de elaboración o última actualización de la HDS, abreviaturas y referencias bibliográficas." }
+  ];
+
+  const grid = document.getElementById("hdsGrid");
+  const detail = document.getElementById("hdsDetail");
+
+  hdsSections.forEach(s => {
+    const card = document.createElement("div");
+    card.className = `hds-card ${s.critical ? 'critical' : ''}`;
+    card.innerHTML = `<div class="hds-num">Sección ${s.num}</div><div class="hds-title">${s.title}</div>`;
+    card.onclick = () => {
+      document.querySelectorAll('.hds-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      detail.innerHTML = `<strong>Sección ${s.num}: ${s.title}</strong><p style="margin:0.5rem 0 0;">${s.desc}</p>`;
+    };
+    grid.appendChild(card);
+  });
+
+  evaluateCompatibility();
+</script>
+</body>
+</html>
